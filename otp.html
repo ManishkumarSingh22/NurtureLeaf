@@ -5,40 +5,322 @@
   <title>Verify OTP | Nurtureleaf</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="./logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style-login.css">
+  <style>
+    .auth-status {
+      display: none;
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      text-align: left;
+      width: 100%;
+      max-width: 280px;
+    }
+    .auth-status.visible {
+      display: block;
+    }
+    .auth-status.error {
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+    .auth-status.success {
+      background: #f1f8e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+    #otp-form input#otp-email {
+      letter-spacing: normal;
+      font-weight: 400;
+      font-size: 1rem;
+      text-align: left;
+    }
+    #otp-form button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .resend-btn {
+      background: none;
+      border: none;
+      color: #2e7d32;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0;
+      font-size: inherit;
+      font-family: inherit;
+      width: auto;
+      max-width: none;
+      margin: 0;
+    }
+    .resend-btn:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+    .resend-btn:disabled {
+      color: #777;
+      cursor: not-allowed;
+    }
+    .otp-email-hidden {
+      display: none;
+    }
+  </style>
 </head>
 <body>
   <header>
     <div class="logo top-left">
-      <a href="#">
-        <img src="./logo.png" alt="Nurtureleaf Logo">
-        <span>Nurtureleaf</span>
+      <a href="index.html">
+        <img src="./logo.png" alt="Nurture Leaf Logo">
+        <span>Nurture Leaf</span>
       </a>
     </div>
   </header>
 
   <div class="auth-container">
     <div class="auth-box otp-box">
-      <h2>Verify OTP 🔐</h2>
-      <p class="info-text">Enter the 6-digit OTP sent to your mobile number.</p>
-      <form id="otp-form" onsubmit="verifyOTP(event)">
-        <input type="text" id="otp" placeholder="Enter OTP" maxlength="6" required>
-        <button type="submit">Verify OTP</button>
-        <p class="switch note-text">Didn’t receive it? Please check your messages again.</p>
+      <h2>Verify Email 🔐</h2>
+      <p class="info-text" id="otpInfoText">Enter the 6-digit verification code sent to your email address.</p>
+      <form id="otp-form" novalidate>
+        <div id="otpStatus" class="auth-status" role="status" aria-live="polite"></div>
+        <input type="email" id="otp-email" name="email" placeholder="Email address" autocomplete="email" class="otp-email-hidden">
+        <input type="text" id="otp" name="otp" placeholder="Enter OTP" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+        <button type="submit" id="otp-submit">Verify Email</button>
+        <p class="switch note-text">
+          Didn’t receive it?
+          <button type="button" id="resendBtn" class="resend-btn">Resend code</button>
+        </p>
+        <p class="switch"><a href="login.html">Back to Login</a></p>
       </form>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
   <script>
-    function verifyOTP(e) {
-      e.preventDefault();
-      const otp = document.getElementById('otp').value.trim();
-      if (otp.length === 6) {
-        window.location.href = 'dashboard.html';
+    const auth = window.NurtureLeafAuth;
+    const otpLength = auth ? auth.OTP_LENGTH : 6;
+    const RESEND_COOLDOWN_SECONDS = 60;
+    let resendTimer = null;
+    let resendRemaining = 0;
+
+    function clearStatus() {
+      const box = document.getElementById('otpStatus');
+      if (!box) return;
+      box.className = 'auth-status';
+      box.textContent = '';
+    }
+
+    function showStatus(message, type) {
+      const box = document.getElementById('otpStatus');
+      if (!box) return;
+      box.className = 'auth-status visible ' + (type === 'success' ? 'success' : 'error');
+      box.textContent = message;
+    }
+
+    function getTargetEmail() {
+      const emailInput = document.getElementById('otp-email');
+      if (emailInput && emailInput.value.trim()) {
+        return emailInput.value.trim().toLowerCase();
+      }
+      const pending = auth ? auth.getPendingOtp() : null;
+      return pending && pending.email ? pending.email : '';
+    }
+
+    function updateResendButton() {
+      const btn = document.getElementById('resendBtn');
+      if (!btn) return;
+      if (resendRemaining > 0) {
+        btn.disabled = true;
+        btn.textContent = 'Resend code (' + resendRemaining + 's)';
       } else {
-        alert("Please enter a valid 6-digit OTP.");
+        btn.disabled = false;
+        btn.textContent = 'Resend code';
       }
     }
+
+    function startResendCooldown() {
+      if (resendTimer) clearInterval(resendTimer);
+      resendRemaining = RESEND_COOLDOWN_SECONDS;
+      updateResendButton();
+      resendTimer = setInterval(function () {
+        resendRemaining -= 1;
+        if (resendRemaining <= 0) {
+          clearInterval(resendTimer);
+          resendTimer = null;
+          resendRemaining = 0;
+        }
+        updateResendButton();
+      }, 1000);
+    }
+
+    function configureOtpUi() {
+      const otpInput = document.getElementById('otp');
+      const infoText = document.getElementById('otpInfoText');
+      const emailInput = document.getElementById('otp-email');
+      const pending = auth ? auth.getPendingOtp() : null;
+
+      if (otpInput) {
+        otpInput.maxLength = otpLength;
+        otpInput.setAttribute('maxlength', String(otpLength));
+        otpInput.setAttribute('pattern', '[0-9]{' + otpLength + '}');
+        otpInput.setAttribute('placeholder', 'Enter ' + otpLength + '-digit code');
+      }
+
+      if (pending && pending.email) {
+        if (emailInput) {
+          emailInput.value = pending.email;
+          emailInput.classList.add('otp-email-hidden');
+          emailInput.required = false;
+        }
+        if (infoText) {
+          infoText.textContent = 'Enter the ' + otpLength + '-digit verification code sent to ' + pending.email + '.';
+        }
+      } else {
+        if (emailInput) {
+          emailInput.classList.remove('otp-email-hidden');
+          emailInput.required = true;
+        }
+        if (infoText) {
+          infoText.textContent = 'Enter your email and the ' + otpLength + '-digit verification code sent to you.';
+        }
+      }
+    }
+
+    async function verifyOTP(event) {
+      event.preventDefault();
+      clearStatus();
+
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const email = getTargetEmail();
+      const otpInput = document.getElementById('otp');
+      const submitBtn = document.getElementById('otp-submit');
+      const token = otpInput ? otpInput.value.trim() : '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showStatus('Please enter the valid email address you used to sign up.', 'error');
+        return;
+      }
+
+      const otpRegex = new RegExp('^\\d{' + otpLength + '}$');
+      if (!otpRegex.test(token)) {
+        showStatus('Please enter a valid ' + otpLength + '-digit numeric code.', 'error');
+        return;
+      }
+
+      const client = auth.getClient();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Verifying...';
+      }
+
+      try {
+        const { data, error } = await client.auth.verifyOtp({
+          email: email,
+          token: token,
+          type: 'signup'
+        });
+
+        if (error) {
+          showStatus(auth.mapAuthError(error, 'otp'), 'error');
+          return;
+        }
+
+        // Verify a real authenticated session exists before entering the dashboard
+        const hasSession = Boolean(data && data.session);
+        const verified = hasSession ? { user: data.user } : await auth.getVerifiedUser();
+        if (!verified.user) {
+          showStatus('Verification could not establish a session. Please try signing in from the login page.', 'error');
+          return;
+        }
+
+        auth.clearPendingOtp();
+        window.location.replace('dashboard.html');
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'otp'), 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Verify Email';
+        }
+      }
+    }
+
+    async function handleResend() {
+      clearStatus();
+      if (resendRemaining > 0) return;
+
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const email = getTargetEmail();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showStatus('Please enter a valid email address first.', 'error');
+        const emailInput = document.getElementById('otp-email');
+        if (emailInput) {
+          emailInput.classList.remove('otp-email-hidden');
+          emailInput.focus();
+        }
+        return;
+      }
+
+      const client = auth.getClient();
+      const btn = document.getElementById('resendBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        const { error } = await client.auth.resend({
+          type: 'signup',
+          email: email,
+          options: {
+            emailRedirectTo: auth.getAppUrl('dashboard.html')
+          }
+        });
+
+        if (error) {
+          showStatus(auth.mapAuthError(error, 'resend'), 'error');
+          updateResendButton();
+          return;
+        }
+
+        auth.setPendingOtp(email, 'signup');
+        showStatus('A new verification email has been sent.', 'success');
+        startResendCooldown();
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'resend'), 'error');
+        updateResendButton();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      configureOtpUi();
+
+      const form = document.getElementById('otp-form');
+      const resendBtn = document.getElementById('resendBtn');
+
+      if (form) form.addEventListener('submit', verifyOTP);
+      if (resendBtn) resendBtn.addEventListener('click', handleResend);
+
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      // If the user already has a verified session, send them to the dashboard
+      const { user } = await auth.getVerifiedUser();
+      if (user) {
+        auth.clearPendingOtp();
+        window.location.replace('dashboard.html');
+      }
+    });
   </script>
 </body>
 </html>

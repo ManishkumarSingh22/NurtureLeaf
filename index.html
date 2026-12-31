@@ -8,6 +8,8 @@
   </title>
   <link href="./logo.png" rel="icon" type="image/png"/>
   <link href="style.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
   <style>
    html { scroll-behavior: smooth; }
@@ -63,7 +65,7 @@
      About Nurture Leaf
     </h2>
     <div class="about-content">
-     <img alt="Plant Care Screenshot" src="./Screenshot_1.png"/>
+     <img alt="Plant Care Screenshot" decoding="async" loading="lazy" src="./Screenshot_1.png"/>
      <p>
       Nurture Leaf is a smart plant care platform that simplifies plant maintenance for everyone.
                     We integrate IoT sensors, AI disease detection, and automated reminders to make plant care
@@ -82,7 +84,7 @@
     </h2>
     <div class="solution-grid">
      <div class="card">
-      <img alt="Sensors" src="https://images.unsplash.com/photo-1586880244406-556ebe35f282"/>
+      <img alt="Sensors" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1586880244406-556ebe35f282"/>
       <h3>
        IoT Monitoring
       </h3>
@@ -91,7 +93,7 @@
       </p>
      </div>
      <div class="card">
-      <img alt="AI" src="https://images.unsplash.com/photo-1563201515-adbe35c669c5"/>
+      <img alt="AI" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1563201515-adbe35c669c5"/>
       <h3>
        AI Disease Detection
       </h3>
@@ -100,7 +102,7 @@
       </p>
      </div>
      <div class="card">
-      <img alt="Automation" src="https://images.unsplash.com/photo-1556912173-3bb406ef7e77"/>
+      <img alt="Automation" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1556912173-3bb406ef7e77"/>
       <h3>
        Smart Care
       </h3>
@@ -138,7 +140,7 @@
      Future Scope
     </h2>
     <div class="future-content">
-     <img alt="Future Plants" src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6"/>
+     <img alt="Future Plants" decoding="async" loading="lazy" src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6"/>
      <p>
       By 2028, Nurture Leaf aims to create a global plant care ecosystem
                     with predictive AI, advanced sensors, robotic automation, and
@@ -165,19 +167,29 @@
     © 2025 Nurture Leaf | A Greener World with Smarter Plant Care 🌍
    </p>
   </footer>
-  <button id="topBtn">
+  <button aria-label="Back to top" id="topBtn" title="Back to top" type="button">
    ⬆️
   </button>
   <script>
 const faders = document.querySelectorAll('.fade-up');
+const topBtn = document.getElementById('topBtn');
 
 // Always show all fade-up elements on load
 window.addEventListener('DOMContentLoaded', () => {
   faders.forEach(fade => fade.classList.add('show'));
 });
 
-// Optionally, keep scroll logic if you want to re-animate on scroll
-// window.addEventListener('scroll', checkFadeVisibility);
+// Show/hide back-to-top button based on scroll position
+if (topBtn) {
+  const toggleTopBtn = () => {
+    topBtn.style.display = window.scrollY > 300 ? 'block' : 'none';
+  };
+  window.addEventListener('scroll', toggleTopBtn, { passive: true });
+  toggleTopBtn();
+  topBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 </script>
  </body>
 </html>

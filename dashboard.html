@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nurtura - Plant Dashboard</title>
+  <link rel="icon" type="image/png" href="./logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   <link rel="stylesheet" href="style-dashboard.css">
+  <style>html.auth-pending body { visibility: hidden; }</style>
+  <script>document.documentElement.classList.add('auth-pending');</script>
   <style>
     /* Additional styles for sections */
     .content-section {
@@ -261,6 +268,56 @@
     .add-more-btn button:hover {
       background: #1b5e20;
     }
+
+    /* Plant Modal Actions & Readability */
+    #plantInfo {
+      white-space: pre-line;
+      line-height: 1.6;
+      color: #444;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+    }
+
+    .modal-action-btn {
+      padding: 10px 20px;
+      background: #2e7d32;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: background 0.3s ease;
+    }
+
+    .modal-action-btn:hover {
+      background: #1b5e20;
+    }
+
+    .modal-action-btn.remove {
+      background: #d32f2f;
+    }
+
+    .modal-action-btn.remove:hover {
+      background: #b71c1c;
+    }
+
+    .modal-status {
+      font-size: 0.9rem;
+      color: #2e7d32;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -286,7 +343,7 @@
       <button onclick="showSection('aboutSection', document.querySelector('.sidebar-menu a[onclick*=\'aboutSection\']'))" class="nav-btn">
         <i class="fa fa-info-circle"></i> About
       </button>
-      <a href="../index.html" class="logout-btn" role="button">
+      <a href="index.html" class="logout-btn" role="button" data-logout="true">
         <i class="fa fa-sign-out"></i> Logout
       </a>
     </div>
@@ -306,14 +363,14 @@
     </div>
     <nav>
       <ul class="sidebar-menu">
-        <li><a href="#" class="active" onclick="showSection('homeSection', this)"><i class="fa fa-home"></i> Home</a></li>
-        <li><a href="#" onclick="showSection('myPlantsSection', this)"><i class="fa fa-leaf"></i> My Plants</a></li>
-        <li><a href="#" onclick="showSection('communitySection', this)"><i class="fa fa-globe"></i> Community</a></li>
-        <li><a href="#" onclick="showSection('guidesSection', this)"><i class="fa fa-book"></i> Guides & Resources</a></li>
-        <li><a href="#" onclick="showSection('shopSection', this)"><i class="fa fa-shopping-cart"></i> Shop</a></li>
-        <li><a href="#" onclick="showSection('aboutSection', this)"><i class="fa fa-info-circle"></i> About</a></li>
-        <li><a href="#" onclick="showSection('faqSection', this)"><i class="fa fa-question-circle"></i> FAQ</a></li>
-        <li><a href="index.html"><i class="fa fa-sign-out"></i> Logout</a></li>
+        <li><a href="#" class="active" onclick="showSection('homeSection', this); return false;"><i class="fa fa-home"></i> Home</a></li>
+        <li><a href="#" onclick="showSection('myPlantsSection', this); return false;"><i class="fa fa-leaf"></i> My Plants</a></li>
+        <li><a href="#" onclick="showSection('communitySection', this); return false;"><i class="fa fa-globe"></i> Community</a></li>
+        <li><a href="#" onclick="showSection('guidesSection', this); return false;"><i class="fa fa-book"></i> Guides & Resources</a></li>
+        <li><a href="#" onclick="showSection('shopSection', this); return false;"><i class="fa fa-shopping-cart"></i> Shop</a></li>
+        <li><a href="#" onclick="showSection('aboutSection', this); return false;"><i class="fa fa-info-circle"></i> About</a></li>
+        <li><a href="#" onclick="showSection('faqSection', this); return false;"><i class="fa fa-question-circle"></i> FAQ</a></li>
+        <li><a href="index.html" data-logout="true"><i class="fa fa-sign-out"></i> Logout</a></li>
       </ul>
     </nav>
   </aside>
@@ -331,84 +388,84 @@
 
       <!-- Plant Gallery -->
       <div class="plant-gallery" id="plantGallery">
-        <div class="plant-card" data-name="Monstera">
-          <img src="./Monstera.jpg" alt="Monstera deliciosa">
+        <div class="plant-card" data-name="Monstera" role="button" tabindex="0">
+          <img src="./Monstera.jpg" alt="Monstera deliciosa" decoding="async">
           <h3>Monstera</h3>
         </div>
-        <div class="plant-card" data-name="Pothos">
-          <img src="./Pothos.jpg" alt="Pothos">
+        <div class="plant-card" data-name="Pothos" role="button" tabindex="0">
+          <img src="./Pothos.jpg" alt="Pothos" decoding="async">
           <h3>Pothos</h3>
         </div>
-        <div class="plant-card" data-name="Jade Plant">
-          <img src="./Jade.jpg" alt="Jade Plant">
+        <div class="plant-card" data-name="Jade Plant" role="button" tabindex="0">
+          <img src="./Jade.jpg" alt="Jade Plant" decoding="async">
           <h3>Jade Plant</h3>
         </div>
-        <div class="plant-card" data-name="Prayer Plant">
-          <img src="./Prayer.jpg" alt="Prayer Plant">
+        <div class="plant-card" data-name="Prayer Plant" role="button" tabindex="0">
+          <img src="./Prayer.jpg" alt="Prayer Plant" decoding="async">
           <h3>Prayer Plant</h3>
         </div>
-        <div class="plant-card" data-name="Spider Plant">
-          <img src="./Spider.jpg" alt="Spider Plant">
+        <div class="plant-card" data-name="Spider Plant" role="button" tabindex="0">
+          <img src="./Spider.jpg" alt="Spider Plant" decoding="async">
           <h3>Spider Plant</h3>
         </div>
-        <div class="plant-card" data-name="Areca Palm">
-          <img src="./ArecaPalm.jpg" alt="Areca Palm">
+        <div class="plant-card" data-name="Areca Palm" role="button" tabindex="0">
+          <img src="./ArecaPalm.jpg" alt="Areca Palm" decoding="async" loading="lazy">
           <h3>Areca Palm</h3>
         </div>
-        <div class="plant-card" data-name="Rubber Plant">
-          <img src="./Rubber.jpg" alt="Rubber Plant">
+        <div class="plant-card" data-name="Rubber Plant" role="button" tabindex="0">
+          <img src="./Rubber.jpg" alt="Rubber Plant" decoding="async" loading="lazy">
           <h3>Rubber Plant</h3>
         </div>
-        <div class="plant-card" data-name="Boston Fern">
-          <img src="./Bostorn.jpg" alt="Boston Fern">
+        <div class="plant-card" data-name="Boston Fern" role="button" tabindex="0">
+          <img src="./Bostorn.jpg" alt="Boston Fern" decoding="async" loading="lazy">
           <h3>Boston Fern</h3>
         </div>
-        <div class="plant-card" data-name="Croton">
-          <img src="./Croton.jpg" alt="Croton">
+        <div class="plant-card" data-name="Croton" role="button" tabindex="0">
+          <img src="./Croton.jpg" alt="Croton" decoding="async" loading="lazy">
           <h3>Croton</h3>
         </div>
-        <div class="plant-card" data-name="Oyster Plant">
-          <img src="./Oyester.jpg" alt="Oyster Plant">
+        <div class="plant-card" data-name="Oyster Plant" role="button" tabindex="0">
+          <img src="./Oyester.jpg" alt="Oyster Plant" decoding="async" loading="lazy">
           <h3>Oyster Plant</h3>
         </div>
-        <div class="plant-card" data-name="Cactus">
-          <img src="./Cactus.jpg" alt="Cactus">
+        <div class="plant-card" data-name="Cactus" role="button" tabindex="0">
+          <img src="./Cactus.jpg" alt="Cactus" decoding="async" loading="lazy">
           <h3>Cactus</h3>
         </div>
-        <div class="plant-card" data-name="Tulsi">
-          <img src="./Tulsi.jpg" alt="Tulsi">
+        <div class="plant-card" data-name="Tulsi" role="button" tabindex="0">
+          <img src="./Tulsi.jpg" alt="Tulsi" decoding="async" loading="lazy">
           <h3>Tulsi</h3>
         </div>
-        <div class="plant-card" data-name="Aloe Vera">
-          <img src="./Aloe vera.jpg" alt="Aloe Vera">
+        <div class="plant-card" data-name="Aloe Vera" role="button" tabindex="0">
+          <img src="./Aloe vera.jpg" alt="Aloe Vera" decoding="async" loading="lazy">
           <h3>Aloe Vera</h3>
         </div>
-        <div class="plant-card" data-name="Dragon Plant">
-          <img src="./Dragon plant.jpg" alt="Dragon Plant">
+        <div class="plant-card" data-name="Dragon Plant" role="button" tabindex="0">
+          <img src="./Dragon plant.jpg" alt="Dragon Plant" decoding="async" loading="lazy">
           <h3>Dragon Plant</h3>
         </div>
-        <div class="plant-card" data-name="Bamboo Tree">
-          <img src="./Bamboo.jpg" alt="Bamboo Tree">
+        <div class="plant-card" data-name="Bamboo Tree" role="button" tabindex="0">
+          <img src="./Bamboo.jpg" alt="Bamboo Tree" decoding="async" loading="lazy">
           <h3>Bamboo Tree</h3>
         </div>
-        <div class="plant-card" data-name="Shami Plant">
-          <img src="./Shami.jpg" alt="Shami Plant">
+        <div class="plant-card" data-name="Shami Plant" role="button" tabindex="0">
+          <img src="./Shami.jpg" alt="Shami Plant" decoding="async" loading="lazy">
           <h3>Shami Plant</h3>
         </div>
-        <div class="plant-card" data-name="Rose">
-          <img src="./Rose.jpg" alt="Rose">
+        <div class="plant-card" data-name="Rose" role="button" tabindex="0">
+          <img src="./Rose.jpg" alt="Rose" decoding="async" loading="lazy">
           <h3>Rose</h3>
         </div>
-        <div class="plant-card" data-name="Jasmine">
-          <img src="./Jasmine.jpg" alt="Jasmine">
+        <div class="plant-card" data-name="Jasmine" role="button" tabindex="0">
+          <img src="./Jasmine.jpg" alt="Jasmine" decoding="async" loading="lazy">
           <h3>Jasmine</h3>
         </div>
-        <div class="plant-card" data-name="Hibiscus">
-          <img src="./Hibiscus.jpg" alt="Hibiscus">
+        <div class="plant-card" data-name="Hibiscus" role="button" tabindex="0">
+          <img src="./Hibiscus.jpg" alt="Hibiscus" decoding="async" loading="lazy">
           <h3>Hibiscus</h3>
         </div>
-        <div class="plant-card" data-name="Marigold">
-          <img src="./Marigold.jpg" alt="Marigold">
+        <div class="plant-card" data-name="Marigold" role="button" tabindex="0">
+          <img src="./Marigold.jpg" alt="Marigold" decoding="async" loading="lazy">
           <h3>Marigold</h3>
         </div>
       </div>
@@ -632,6 +689,10 @@
       <button class="modal-close close-btn" onclick="closeModal()" aria-label="Close modal">✖</button>
       <h2 id="plantName"></h2>
       <p id="plantInfo"></p>
+      <div class="modal-actions">
+        <button type="button" class="modal-action-btn" id="modalMyPlantsBtn">Add to My Plants</button>
+        <span class="modal-status" id="modalStatus" role="status" aria-live="polite"></span>
+      </div>
     </div>
   </div>
 
@@ -653,6 +714,8 @@
   <!-- Floating AI Button -->
   <button class="chat-toggle" onclick="toggleChat()">🤖 Nurtura AI</button>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>

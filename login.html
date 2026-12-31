@@ -5,84 +5,449 @@
   <title>Login | Nurture Leaf</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="./logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style-login.css">
+  <style>
+    .auth-status {
+      display: none;
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      text-align: left;
+    }
+    .auth-status.visible {
+      display: block;
+    }
+    .auth-status.error {
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+    .auth-status.success {
+      background: #f1f8e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+    .auth-status a {
+      color: #1b5e20;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .auth-note {
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+      color: #555;
+      line-height: 1.4;
+    }
+    .forgot-link {
+      margin-top: 10px;
+      text-align: right;
+      font-size: 0.85rem;
+    }
+    .forgot-link a {
+      color: #2e7d32;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .forgot-link a:hover {
+      text-decoration: underline;
+    }
+    .form button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
 <body>
-<!-- ...existing code... -->
-</body>
-</html>
-<body>
   <!-- Header with logo -->
-  <!-- ...existing code... -->
-<header>
-  <div class="logo">
-    <a href="index.html">
-      <img src="./logo.png" alt="Nurtura Logo">
-      <span>Nurture leaf</span> <!-- Changed from Nurture Leaf to Nurtura -->
-    </a>
-  </div>
-</header>
-<!-- ...existing code... -->
+  <header>
+    <div class="logo">
+      <a href="index.html">
+        <img src="./logo.png" alt="Nurture Leaf Logo">
+        <span>Nurture Leaf</span>
+      </a>
+    </div>
+  </header>
 
   <div class="auth-container">
     <div class="auth-box">
-      <h2>Welcome Back 🌱</h2>
-      <div class="tabs">
-        <button class="tab-btn active" onclick="showForm('login')">Login</button>
-        <button class="tab-btn" onclick="showForm('signup')">Sign Up</button>
+      <h2 id="authHeading">Welcome Back 🌱</h2>
+      <div class="tabs" id="authTabs">
+        <button type="button" class="tab-btn active" onclick="showForm('login')">Login</button>
+        <button type="button" class="tab-btn" onclick="showForm('signup')">Sign Up</button>
       </div>
+
+      <div id="authStatus" class="auth-status" role="status" aria-live="polite"></div>
 
       <!-- Login Form -->
       <form id="login-form" class="form active">
-        <input type="email" placeholder="Email" required>
-        <input type="password" placeholder="Password" required>
-        <button type="button" onclick="window.location.href='dashboard.html'">Login</button>
-        <p class="switch">Don’t have an account? <a href="#" onclick="showForm('signup')">Sign Up</a></p>
+        <input type="email" id="login-email" name="email" placeholder="Email" autocomplete="email" required>
+        <input type="password" id="login-password" name="password" placeholder="Password" autocomplete="current-password" required>
+        <p class="forgot-link"><a href="#" onclick="showForm('forgot'); return false;">Forgot password?</a></p>
+        <button type="submit" id="login-submit">Login</button>
+        <p class="switch">Don’t have an account? <a href="#" onclick="showForm('signup'); return false;">Sign Up</a></p>
       </form>
 
       <!-- Sign Up Form -->
       <form id="signup-form" class="form">
-        <input type="text" placeholder="Full Name" required>
-        <input type="email" placeholder="Email" required>
-        <input type="password" placeholder="Password" required>
-       <button type="button" onclick="window.location.href='dashboard.html'">Sign Up</button>
-        <p class="switch">Already have an account? <a href="#" onclick="showForm('login')">Login</a></p>
+        <input type="text" id="signup-name" name="full_name" placeholder="Full Name" autocomplete="name" required>
+        <input type="email" id="signup-email" name="email" placeholder="Email" autocomplete="email" required>
+        <input type="password" id="signup-password" name="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+        <button type="submit" id="signup-submit">Sign Up</button>
+        <p class="switch">Already have an account? <a href="#" onclick="showForm('login'); return false;">Login</a></p>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form id="forgot-form" class="form">
+        <p class="auth-note">Enter your account email and we will send you a password reset link.</p>
+        <input type="email" id="forgot-email" name="email" placeholder="Email" autocomplete="email" required>
+        <button type="submit" id="forgot-submit">Send Reset Link</button>
+        <p class="switch"><a href="#" onclick="showForm('login'); return false;">Back to Login</a></p>
+      </form>
+
+      <!-- Set New Password Form (shown on PASSWORD_RECOVERY callback) -->
+      <form id="reset-form" class="form">
+        <p class="auth-note">Enter a new password for your account (minimum 8 characters).</p>
+        <input type="password" id="reset-password" name="new_password" placeholder="New Password" autocomplete="new-password" minlength="8" required>
+        <input type="password" id="reset-password-confirm" name="confirm_password" placeholder="Confirm New Password" autocomplete="new-password" minlength="8" required>
+        <button type="submit" id="reset-submit">Update Password</button>
+        <p class="switch"><a href="#" onclick="showForm('login'); return false;">Back to Login</a></p>
       </form>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
   <script>
-    function showForm(type) {
-      const loginForm = document.getElementById('login-form');
-      const signupForm = document.getElementById('signup-form');
-      const tabBtns = document.querySelectorAll('.tab-btn');
+    const auth = window.NurtureLeafAuth;
+    let inRecoveryMode = false;
 
-      if (type === 'login') {
-        loginForm.classList.add('active');
-        signupForm.classList.remove('active');
-        tabBtns[0].classList.add('active');
-        tabBtns[1].classList.remove('active');
-      } else {
-        signupForm.classList.add('active');
-        loginForm.classList.remove('active');
-        tabBtns[1].classList.add('active');
-        tabBtns[0].classList.remove('active');
-      }
-        document.getElementById('login-form').onsubmit = function(e) { e.preventDefault(); };
-  document.getElementById('signup-form').onsubmit = function(e) { e.preventDefault(); };
+    function clearStatus() {
+      const box = document.getElementById('authStatus');
+      if (!box) return;
+      box.className = 'auth-status';
+      box.textContent = '';
     }
 
-  // Enable Enter key to submit login and go to dashboard
-  document.addEventListener("DOMContentLoaded", function() {
-    const loginForm = document.getElementById("login-form");
-    if (loginForm) {
-      loginForm.addEventListener("keydown", function(event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          window.location.href = "dashboard.html";
+    function showStatus(message, type, actionLink) {
+      const box = document.getElementById('authStatus');
+      if (!box) return;
+      box.className = 'auth-status visible ' + (type === 'success' ? 'success' : 'error');
+      box.textContent = message;
+      if (actionLink && actionLink.label && typeof actionLink.onClick === 'function') {
+        box.appendChild(document.createTextNode(' '));
+        const link = document.createElement('a');
+        link.href = '#';
+        link.textContent = actionLink.label;
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          actionLink.onClick();
+        });
+        box.appendChild(link);
+      }
+    }
+
+    function setButtonLoading(btn, isLoading, loadingText, defaultText) {
+      if (!btn) return;
+      btn.disabled = isLoading;
+      btn.textContent = isLoading ? loadingText : defaultText;
+    }
+
+    function showForm(type) {
+      const forms = {
+        login: document.getElementById('login-form'),
+        signup: document.getElementById('signup-form'),
+        forgot: document.getElementById('forgot-form'),
+        reset: document.getElementById('reset-form')
+      };
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabsWrap = document.getElementById('authTabs');
+      const heading = document.getElementById('authHeading');
+
+      Object.keys(forms).forEach(function (key) {
+        if (forms[key]) forms[key].classList.remove('active');
+      });
+
+      if (forms[type]) {
+        forms[type].classList.add('active');
+      }
+
+      if (type === 'login' || type === 'signup') {
+        if (tabsWrap) tabsWrap.style.display = 'flex';
+        if (heading) heading.textContent = 'Welcome Back 🌱';
+        if (tabBtns.length >= 2) {
+          tabBtns[0].classList.toggle('active', type === 'login');
+          tabBtns[1].classList.toggle('active', type === 'signup');
+        }
+      } else if (type === 'forgot') {
+        if (tabsWrap) tabsWrap.style.display = 'none';
+        if (heading) heading.textContent = 'Reset Password 🔑';
+      } else if (type === 'reset') {
+        if (tabsWrap) tabsWrap.style.display = 'none';
+        if (heading) heading.textContent = 'Set New Password 🔐';
+      }
+
+      clearStatus();
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      clearStatus();
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const submitBtn = document.getElementById('login-submit');
+      const client = auth.getClient();
+
+      setButtonLoading(submitBtn, true, 'Signing in...', 'Login');
+      try {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) {
+          const msg = auth.mapAuthError(error, 'login');
+          const unconfirmed = String(error.message || '').toLowerCase().includes('email not confirmed');
+          if (unconfirmed) {
+            showStatus(msg, 'error', {
+              label: 'Verify email / Resend code',
+              onClick: function () {
+                auth.setPendingOtp(email, 'signup');
+                window.location.href = 'otp.html';
+              }
+            });
+          } else {
+            showStatus(msg, 'error');
+          }
+          return;
+        }
+        if (data && data.user && data.session) {
+          auth.clearPendingOtp();
+          window.location.replace('dashboard.html');
+        } else {
+          showStatus('Unable to establish a verified session. Please try again.', 'error');
+        }
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'login'), 'error');
+      } finally {
+        setButtonLoading(submitBtn, false, 'Signing in...', 'Login');
+      }
+    }
+
+    async function handleSignupSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      clearStatus();
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const fullName = document.getElementById('signup-name').value.trim();
+      const email = document.getElementById('signup-email').value.trim().toLowerCase();
+      const password = document.getElementById('signup-password').value;
+      const submitBtn = document.getElementById('signup-submit');
+
+      if (!fullName) {
+        showStatus('Please enter your full name.', 'error');
+        return;
+      }
+      if (!auth.validatePassword(password)) {
+        showStatus('Password must be at least ' + auth.MIN_PASSWORD_LENGTH + ' characters long.', 'error');
+        return;
+      }
+
+      const client = auth.getClient();
+      setButtonLoading(submitBtn, true, 'Creating account...', 'Sign Up');
+      try {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName },
+            emailRedirectTo: auth.getAppUrl('dashboard.html')
+          }
+        });
+
+        if (error) {
+          showStatus(auth.mapAuthError(error, 'signup'), 'error');
+          return;
+        }
+
+        // Confirm Email ON returns session: null until the user verifies their email.
+        if (data && data.session && data.user) {
+          window.location.replace('dashboard.html');
+          return;
+        }
+
+        auth.setPendingOtp(email, 'signup');
+        window.location.href = 'otp.html';
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'signup'), 'error');
+      } finally {
+        setButtonLoading(submitBtn, false, 'Creating account...', 'Sign Up');
+      }
+    }
+
+    async function handleForgotSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      clearStatus();
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+      const submitBtn = document.getElementById('forgot-submit');
+      const client = auth.getClient();
+
+      setButtonLoading(submitBtn, true, 'Sending...', 'Send Reset Link');
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: auth.getAppUrl('login.html')
+        });
+        if (error) {
+          const raw = String(error.message || '').toLowerCase();
+          if (raw.includes('rate limit') || raw.includes('too many requests') || raw.includes('network') || raw.includes('fetch')) {
+            showStatus(auth.mapAuthError(error, 'reset'), 'error');
+            return;
+          }
+        }
+        // Generic message prevents email enumeration
+        showStatus('If an account exists for that email, a password reset link has been sent.', 'success');
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'reset'), 'error');
+      } finally {
+        setButtonLoading(submitBtn, false, 'Sending...', 'Send Reset Link');
+      }
+    }
+
+    async function handleResetSubmit(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      clearStatus();
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const newPassword = document.getElementById('reset-password').value;
+      const confirmPassword = document.getElementById('reset-password-confirm').value;
+      const submitBtn = document.getElementById('reset-submit');
+
+      if (!auth.validatePassword(newPassword)) {
+        showStatus('Password must be at least ' + auth.MIN_PASSWORD_LENGTH + ' characters long.', 'error');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showStatus('Passwords do not match.', 'error');
+        return;
+      }
+
+      const client = auth.getClient();
+      setButtonLoading(submitBtn, true, 'Updating...', 'Update Password');
+      try {
+        const { error } = await client.auth.updateUser({ password: newPassword });
+        if (error) {
+          showStatus(auth.mapAuthError(error, 'reset'), 'error');
+          return;
+        }
+        inRecoveryMode = false;
+        showStatus('Your password has been updated. Redirecting to your dashboard...', 'success');
+        setTimeout(function () {
+          window.location.replace('dashboard.html');
+        }, 1200);
+      } catch (err) {
+        showStatus(auth.mapAuthError(err, 'reset'), 'error');
+      } finally {
+        setButtonLoading(submitBtn, false, 'Updating...', 'Update Password');
+      }
+    }
+
+    async function initAuthPage() {
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.get('reason') === 'config') {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Supabase is not configured yet.', 'error');
+        if (auth) auth.clearAuthUrlParams();
+        return;
+      }
+
+      if (!auth || !auth.isConfigured()) {
+        showStatus(auth ? auth.getConfigurationErrorMessage() : 'Authentication service is unavailable.', 'error');
+        return;
+      }
+
+      const client = auth.getClient();
+
+      // Listen for PASSWORD_RECOVERY fired during PKCE link callback
+      client.auth.onAuthStateChange(function (event) {
+        if (event === 'PASSWORD_RECOVERY') {
+          inRecoveryMode = true;
+          showForm('reset');
+          showStatus('Please enter your new password below.', 'success');
         }
       });
+
+      const urlError = auth.getAuthErrorFromUrl();
+      if (urlError) {
+        showStatus(urlError, 'error');
+        auth.clearAuthUrlParams();
+        return;
+      }
+
+      if (auth.isRecoveryUrlHint()) {
+        inRecoveryMode = true;
+        showForm('reset');
+      }
+
+      if (auth.hasAuthCallbackParams()) {
+        const settled = await auth.waitForAuthCallbackSettlement(client);
+        auth.clearAuthUrlParams();
+        if (settled.event === 'PASSWORD_RECOVERY' || inRecoveryMode) {
+          inRecoveryMode = true;
+          showForm('reset');
+          showStatus('Please enter your new password below.', 'success');
+          return;
+        }
+      }
+
+      if (inRecoveryMode) return;
+
+      // Redirect already-authenticated users straight to dashboard
+      const { user } = await auth.getVerifiedUser();
+      if (user) {
+        window.location.replace('dashboard.html');
+      }
     }
-  });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const loginForm = document.getElementById('login-form');
+      const signupForm = document.getElementById('signup-form');
+      const forgotForm = document.getElementById('forgot-form');
+      const resetForm = document.getElementById('reset-form');
+
+      if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+      if (signupForm) signupForm.addEventListener('submit', handleSignupSubmit);
+      if (forgotForm) forgotForm.addEventListener('submit', handleForgotSubmit);
+      if (resetForm) resetForm.addEventListener('submit', handleResetSubmit);
+
+      initAuthPage();
+    });
   </script>
 </body>
+</html>

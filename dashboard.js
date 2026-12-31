@@ -337,7 +337,34 @@ Heals burns, improves skin, and purifies air.
 
 Care Tip:
 Water at the base – avoid wetting leaves.`,
-  "Snake Plant": "Snake Plant purifies air. Thrives in low light, requires little water, very hardy.",
+  "Snake Plant": `Snake Plant (Dracaena trifasciata)
+
+Description:
+A very hardy indoor plant that purifies air and adapts easily to a wide range of home conditions.
+
+Light:
+Thrives in low light to bright, indirect sunlight.
+
+Water:
+Requires little water — let the soil dry out completely between waterings (every 2–3 weeks).
+
+Temperature & Humidity:
+Prefers 18–30°C and low to moderate humidity.
+
+Soil:
+Well-draining cactus or succulent potting mix.
+
+Fertilizer:
+Feed lightly once or twice during spring and summer.
+
+Common Problems:
+Mushy leaves = overwatering or poor drainage.
+
+Benefits:
+Purifies indoor air and is extremely low-maintenance.
+
+Care Tip:
+When in doubt, wait a few extra days before watering.`,
   "Tulsi": `🌿 Tulsi (Holy Basil - Ocimum tenuiflorum)
 
 Description:
@@ -565,35 +592,6 @@ Care Tip:
 Remove dried flowers regularly to promote new blooms.`
 };
 
-// ===== SECTION MANAGEMENT =====
-function showSection(sectionId, linkElement) {
-  // Hide all sections
-  const sections = ['homeSection', 'myPlantsSection', 'communitySection', 'guidesSection', 'shopSection', 'aboutSection', 'faqSection'];
-  sections.forEach(id => {
-    const section = document.getElementById(id);
-    if (section) section.style.display = 'none';
-  });
-  
-  // Show selected section
-  const targetSection = document.getElementById(sectionId);
-  if (targetSection) {
-    targetSection.style.display = 'block';
-  }
-  
-  // Update active link styling
-  document.querySelectorAll('.sidebar-menu a').forEach(link => {
-    link.classList.remove('active');
-  });
-  if (linkElement) {
-    linkElement.classList.add('active');
-  }
-  
-  // Close sidebar on mobile after selection
-  if (window.innerWidth <= 768) {
-    toggleSidebar();
-  }
-}
-
 // Search Function
 const searchInput = document.getElementById("searchInput");
 const clearSearch = document.getElementById("clearSearch");
@@ -603,8 +601,8 @@ if (searchInput && clearSearch) {
     clearSearch.style.display = searchInput.value ? "inline" : "none";
     const query = searchInput.value.toLowerCase();
     document.querySelectorAll(".plant-card").forEach(card => {
-      const name = card.dataset.name.toLowerCase();
-      card.style.display = name.includes(query) ? "block" : "none";
+      const name = (card.dataset.name || "").toLowerCase();
+      card.style.display = name.includes(query) ? "" : "none";
     });
   });
 
@@ -615,14 +613,56 @@ if (searchInput && clearSearch) {
   });
 }
 
-// Modal Functions
-function openModal(name) {
+// Modal State & Functions
+let currentModalPlant = null;
+
+function sanitizeImageUrl(url) {
+  if (typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return "";
+  // Allow relative local paths (including filenames with spaces like "./Aloe vera.jpg")
+  if (!trimmed.includes(":") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed, window.location.href);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return trimmed;
+    }
+  } catch (e) {
+    return "";
+  }
+  return "";
+}
+
+function updateModalActionButton() {
+  const btn = document.getElementById("modalMyPlantsBtn");
+  const status = document.getElementById("modalStatus");
+  if (!btn || !currentModalPlant) return;
+
+  const exists = selectedPlants.some(p => p.name === currentModalPlant.name);
+  if (exists) {
+    btn.textContent = "Remove from My Plants";
+    btn.classList.add("remove");
+  } else {
+    btn.textContent = "Add to My Plants";
+    btn.classList.remove("remove");
+  }
+
+  if (status) {
+    status.textContent = "";
+  }
+}
+
+function openModal(name, imgSrc) {
   const plantNameElem = document.getElementById("plantName");
   const plantInfoElem = document.getElementById("plantInfo");
   const plantModalElem = document.getElementById("plantModal");
   if (plantNameElem && plantInfoElem && plantModalElem) {
-    plantNameElem.innerText = name;
-    plantInfoElem.innerText = plantData[name] || "Information is coming soon!";
+    plantNameElem.textContent = name;
+    plantInfoElem.textContent = plantData[name] || "Information is coming soon!";
+    currentModalPlant = { name, img: sanitizeImageUrl(imgSrc || "") };
+    updateModalActionButton();
     plantModalElem.style.display = "flex";
   }
 }
@@ -632,14 +672,59 @@ function closeModal() {
   if (plantModalElem) {
     plantModalElem.style.display = "none";
   }
+  currentModalPlant = null;
 }
 
-// Add click event to each plant
+// Add click and keyboard handlers to each plant card (opens info modal only)
 document.querySelectorAll(".plant-card").forEach(card => {
-  card.addEventListener("click", () => {
-    openModal(card.dataset.name);
+  const handleCardOpen = () => {
+    const imgEl = card.querySelector("img");
+    const relativeSrc = imgEl ? (imgEl.getAttribute("src") || "") : "";
+    openModal(card.dataset.name, relativeSrc);
+  };
+
+  card.addEventListener("click", handleCardOpen);
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleCardOpen();
+    }
   });
 });
+
+// Explicit button inside plant modal to add/remove from My Plants
+const modalMyPlantsBtn = document.getElementById("modalMyPlantsBtn");
+if (modalMyPlantsBtn) {
+  modalMyPlantsBtn.addEventListener("click", () => {
+    if (!currentModalPlant) return;
+    const status = document.getElementById("modalStatus");
+    const existingIndex = selectedPlants.findIndex(p => p.name === currentModalPlant.name);
+
+    if (existingIndex === -1) {
+      selectedPlants.push({
+        name: currentModalPlant.name,
+        img: currentModalPlant.img
+      });
+      saveSelectedPlants();
+      updateModalActionButton();
+      if (status) {
+        status.textContent = `Added ${currentModalPlant.name} to My Plants.`;
+      }
+    } else {
+      selectedPlants.splice(existingIndex, 1);
+      saveSelectedPlants();
+      updateModalActionButton();
+      if (status) {
+        status.textContent = `Removed ${currentModalPlant.name} from My Plants.`;
+      }
+    }
+
+    const myPlantsSection = document.getElementById("myPlantsSection");
+    if (myPlantsSection && myPlantsSection.style.display === "block") {
+      displayMyPlants();
+    }
+  });
+}
 
 // Allow closing modal with Escape key and by clicking outside content
 document.addEventListener('keydown', function (e) {
@@ -665,6 +750,7 @@ function toggleChat() {
 function sendMessage() {
   const input = document.getElementById("chatInput");
   const chatBody = document.getElementById("chatBody");
+  if (!input || !chatBody) return;
   const userMsg = input.value.trim();
 
   if (userMsg === "") return;
@@ -678,6 +764,7 @@ function sendMessage() {
 
   // Bot thinking bubble
   const botBubble = document.createElement("p");
+  botBubble.style.whiteSpace = "pre-line";
   botBubble.textContent = "🌿 Nurtura AI is thinking...";
   chatBody.appendChild(botBubble);
 
@@ -794,10 +881,16 @@ function sendMessage() {
     fertilizer: "Apply organic compost or bone meal at planting. Liquid feed monthly in growing season. Avoid excess nitrogen."
     },
     jasmine: {
-    disease: "Jasmine diseases: Bud drop = dry soil, low humidity, or temperature swings. Aph Amides or spider mites — neem oil weekly. Root rot = improve drainage. Yellow leaves = iron deficiency — chelated iron spray.",
+    disease: "Jasmine diseases: Bud drop = dry soil, low humidity, or temperature swings. Aphids or spider mites — neem oil weekly. Root rot = improve drainage. Yellow leaves = iron deficiency — chelated iron spray.",
     watering: "Keep soil evenly moist during flowering. Water daily in summer, less in winter. Morning watering. Mulch to retain moisture.",
     light: "Full sun to partial shade — 4–6 hours direct sun. South or west window. More sun = more blooms.",
     fertilizer: "Use high-phosphorus bloom booster (10-30-20) weekly during bud formation. Reduce after flowering. Banana peel tea = natural potassium."
+    },
+    snake: {
+    disease: "Snake Plant diseases: Root rot from overwatering is the main issue — signs include mushy, yellowing, or drooping leaves. Let soil dry completely and repot in fresh cactus mix. Spider mites or mealybugs occasionally appear; wipe leaves with neem oil or rubbing alcohol.",
+    watering: "Water every 2–3 weeks in summer and once a month in winter. Always let the soil dry completely between waterings and avoid getting water inside the central leaf rosette.",
+    light: "Adapts to low light through bright indirect sunlight. Brighter indirect light promotes faster growth and stronger variegation.",
+    fertilizer: "Feed lightly once or twice during spring and summer with a diluted balanced or cactus fertilizer (half strength). Skip feeding in fall and winter."
     },
     marigold: {
     disease: "Marigold diseases: Aster yellows (deformed growth) = remove infected plants. Powdery mildew = sulfur spray. Slugs/snails = beer traps or crushed eggshells. Wilt = water at base, not leaves.",
@@ -807,22 +900,35 @@ function sendMessage() {
     }
   };
 
-  // Logic: check multiple matches
+  // Logic: check plant and topic matches (including common topic synonyms)
+  const topicAliases = {
+    disease: ["disease", "diseases", "pest", "pests", "rot", "yellow", "brown", "spot", "fungal", "bug", "mite", "aphid", "sick", "problem"],
+    watering: ["watering", "water", "moisture", "dry", "irrigate", "drink"],
+    light: ["light", "sun", "sunlight", "shade", "window", "bright"],
+    fertilizer: ["fertilizer", "fertilize", "fertilizing", "feed", "feeding", "nutrient", "nutrients", "compost", "manure"]
+  };
+
   const lowerMsg = userMsg.toLowerCase();
   let responseParts = [];
   let foundPlant = null;
 
   for (const plant in plantKeywords) {
-    if (lowerMsg.includes(plant)) {
+    if (Object.prototype.hasOwnProperty.call(plantKeywords, plant) && lowerMsg.includes(plant)) {
       foundPlant = plant;
       const topics = plantKeywords[plant];
       for (const topic in topics) {
-        if (lowerMsg.includes(topic)) {
-          responseParts.push(topics[topic]);
+        if (Object.prototype.hasOwnProperty.call(topics, topic)) {
+          const keywords = topicAliases[topic] || [topic];
+          if (keywords.some(kw => lowerMsg.includes(kw))) {
+            responseParts.push(topics[topic]);
+          }
         }
       }
       if (responseParts.length === 0) {
-        responseParts.push(`💡 ${plant.charAt(0).toUpperCase() + plant.slice(1)} is a beautiful plant! Ask me about its watering, light, or disease care 🌿.`);
+        const displayName = plant === "snake"
+          ? "Snake Plant"
+          : plant.charAt(0).toUpperCase() + plant.slice(1);
+        responseParts.push(`💡 ${displayName} is a beautiful plant! Ask me about its watering, light, fertilizer, or disease care 🌿.`);
       }
       break;
     }
@@ -858,70 +964,184 @@ if (chatInput) {
 // Sidebar toggle
 function toggleSidebar() {
   const sidebar = document.getElementById("sidebar");
-  sidebar.classList.toggle("open");
+  if (sidebar) {
+    sidebar.classList.toggle("open");
+  }
 }
 
-// Show sections
-function showSection(sectionId, element) {
-  document.querySelectorAll(".content-section").forEach(sec => sec.style.display = "none");
-  document.getElementById(sectionId).style.display = "block";
+// ===== SECTION MANAGEMENT =====
+function showSection(sectionId, linkElement) {
+  document.querySelectorAll(".content-section").forEach(sec => {
+    sec.style.display = "none";
+  });
 
-  // Highlight active menu
+  const targetSection = document.getElementById(sectionId);
+  if (targetSection) {
+    targetSection.style.display = "block";
+  }
+
+  // Highlight active sidebar menu item
   document.querySelectorAll(".sidebar-menu a").forEach(a => a.classList.remove("active"));
-  element.classList.add("active");
+  const activeLink = linkElement || document.querySelector(`.sidebar-menu a[onclick*='${sectionId}']`);
+  if (activeLink) {
+    activeLink.classList.add("active");
+  }
 
   // Close sidebar after navigation
-  document.getElementById("sidebar").classList.remove("open");
+  const sidebar = document.getElementById("sidebar");
+  if (sidebar) {
+    sidebar.classList.remove("open");
+  }
 
   // If user opens My Plants — refresh it
-  if (sectionId === "myPlantsSection") displayMyPlants();
+  if (sectionId === "myPlantsSection") {
+    displayMyPlants();
+  }
 }
 
 // ---- My Plants Logic ----
-let selectedPlants = JSON.parse(localStorage.getItem("myPlants")) || [];
+const MY_PLANTS_STORAGE_KEY = "myPlants";
+
+function revealDashboard() {
+  if (document.documentElement && document.documentElement.classList) {
+    document.documentElement.classList.remove("auth-pending");
+  }
+}
+
+function hideDashboard() {
+  if (document.documentElement && document.documentElement.classList) {
+    document.documentElement.classList.add("auth-pending");
+  }
+}
+
+async function initDashboardAuth() {
+  const auth = window.NurtureLeafAuth;
+
+  if (!auth || !auth.isConfigured()) {
+    hideDashboard();
+    window.location.replace("login.html?reason=config");
+    return false;
+  }
+
+  const urlError = auth.getAuthErrorFromUrl();
+  if (urlError) {
+    auth.clearAuthUrlParams();
+    hideDashboard();
+    window.location.replace("login.html");
+    return false;
+  }
+
+  const client = auth.getClient();
+  if (!client) {
+    hideDashboard();
+    window.location.replace("login.html?reason=config");
+    return false;
+  }
+
+  if (auth.hasAuthCallbackParams()) {
+    await auth.waitForAuthCallbackSettlement(client);
+    auth.clearAuthUrlParams();
+  }
+
+  const { user } = await auth.getVerifiedUser();
+  if (!user) {
+    hideDashboard();
+    window.location.replace("login.html");
+    return false;
+  }
+
+  // Listen for cross-tab sign-outs or session revocation
+  client.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      hideDashboard();
+      window.location.replace("login.html");
+    }
+  });
+
+  revealDashboard();
+  return true;
+}
+
+function loadSelectedPlants() {
+  try {
+    const raw = localStorage.getItem(MY_PLANTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(item => item && typeof item.name === "string" && item.name.trim() !== "")
+      .map(item => ({
+        name: item.name.trim(),
+        img: sanitizeImageUrl(item.img || "")
+      }));
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveSelectedPlants() {
+  try {
+    localStorage.setItem(MY_PLANTS_STORAGE_KEY, JSON.stringify(selectedPlants));
+  } catch (e) {
+    // Ignore storage quota or privacy-mode errors gracefully
+  }
+}
+
+let selectedPlants = loadSelectedPlants();
 
 document.addEventListener("DOMContentLoaded", () => {
   // Show home section by default
-  showSection("homeSection", document.querySelector(".sidebar-menu a.active"));
+  const initialLink = document.querySelector(".sidebar-menu a.active") || document.querySelector(".sidebar-menu a[onclick*='homeSection']");
+  showSection("homeSection", initialLink);
 
-  // Enable click to add plants
-  const plantCards = document.querySelectorAll(".plant-card");
-  plantCards.forEach(card => {
-    card.addEventListener("click", () => {
-      const plantName = card.dataset.name;
-      const plantImg = card.querySelector("img").src;
-
-      if (!selectedPlants.some(p => p.name === plantName)) {
-        selectedPlants.push({ name: plantName, img: plantImg });
-        localStorage.setItem("myPlants", JSON.stringify(selectedPlants));
-        alert(`${plantName} added to your collection!`);
-      } else {
-        alert(`${plantName} is already in your collection!`);
+  // Attach logout handlers to both header and sidebar logout links
+  const logoutLinks = document.querySelectorAll('[data-logout="true"]');
+  logoutLinks.forEach(link => {
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (confirm("Are you sure you want to logout?")) {
+        handleLogout();
       }
     });
   });
+
+  // Require a verified Supabase Auth session before revealing the dashboard
+  initDashboardAuth();
 });
 
-// Display user's selected plants
+// Display user's selected plants (using safe DOM APIs, no innerHTML)
 function displayMyPlants() {
   const mySection = document.getElementById("myPlantsSection");
+  if (!mySection) return;
 
-  // Clear all existing content
-  const oldContent = mySection.querySelectorAll(".my-plant-gallery, .empty-message, .add-more-plants");
+  // Clear all existing dynamic content
+  const oldContent = mySection.querySelectorAll(".my-plant-gallery, .empty-message, .add-more-btn, .add-more-plants");
   oldContent.forEach(element => element.remove());
 
   if (selectedPlants.length === 0) {
     const msg = document.createElement("div");
     msg.classList.add("empty-message");
-    msg.innerHTML = `
-      <div style="text-align:center; padding:40px; border:2px dashed #2e7d32; border-radius:12px; background:#f1f8e9;">
-        <h2>🌿 You don’t have any plants yet!</h2>
-        <p style="color:#555; font-size:1.1rem;">Select plants for yourself from the available plants on the <strong>Home</strong> section.</p>
-        <button onclick="goToHome()" style="margin-top:20px; padding:10px 18px; background:#2e7d32; color:white; border:none; border-radius:8px; cursor:pointer;">
-          Go to Home 🌱
-        </button>
-      </div>
-    `;
+
+    const heading = document.createElement("h2");
+    heading.textContent = "🌿 You don’t have any plants yet!";
+
+    const desc = document.createElement("p");
+    desc.style.color = "#555";
+    desc.style.fontSize = "1.1rem";
+    desc.appendChild(document.createTextNode("Select plants for yourself from the available plants on the "));
+    const strong = document.createElement("strong");
+    strong.textContent = "Home";
+    desc.appendChild(strong);
+    desc.appendChild(document.createTextNode(" section."));
+
+    const goHomeBtn = document.createElement("button");
+    goHomeBtn.type = "button";
+    goHomeBtn.textContent = "Go to Home 🌱";
+    goHomeBtn.addEventListener("click", goToHome);
+
+    msg.appendChild(heading);
+    msg.appendChild(desc);
+    msg.appendChild(goHomeBtn);
     mySection.appendChild(msg);
     return;
   }
@@ -943,24 +1163,49 @@ function displayMyPlants() {
     div.style.padding = "10px";
     div.style.textAlign = "center";
 
-    div.innerHTML = `
-      <img src="${plant.img}" alt="${plant.name}" style="width:100%; border-radius:10px;">
-      <h4 style="margin-top:10px; color:#2e7d32;">${plant.name}</h4>
-      <button onclick="removePlant(${index})" style="margin-top:8px; background:#d32f2f; color:white; border:none; border-radius:6px; padding:6px 10px; cursor:pointer;">Remove</button>
-    `;
+    const safeImgSrc = sanitizeImageUrl(plant.img);
+    if (safeImgSrc) {
+      const img = document.createElement("img");
+      img.setAttribute("src", safeImgSrc);
+      img.setAttribute("alt", plant.name);
+      img.setAttribute("loading", "lazy");
+      img.setAttribute("decoding", "async");
+      img.style.width = "100%";
+      img.style.borderRadius = "10px";
+      div.appendChild(img);
+    }
+
+    const title = document.createElement("h4");
+    title.style.marginTop = "10px";
+    title.style.color = "#2e7d32";
+    title.textContent = plant.name;
+    div.appendChild(title);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.textContent = "Remove";
+    removeBtn.style.marginTop = "8px";
+    removeBtn.style.background = "#d32f2f";
+    removeBtn.style.color = "white";
+    removeBtn.style.border = "none";
+    removeBtn.style.borderRadius = "6px";
+    removeBtn.style.padding = "6px 10px";
+    removeBtn.style.cursor = "pointer";
+    removeBtn.addEventListener("click", () => removePlant(index));
+    div.appendChild(removeBtn);
 
     gallery.appendChild(div);
   });
 
-  // Add "Add More" button
+  // Add "Add More" button using existing .add-more-btn class
   const addMore = document.createElement("div");
-  addMore.classList.add("add-more-plants");
-  addMore.style.textAlign = "center";
-  addMore.innerHTML = `
-    <button onclick="goToHome()" style="margin-top:20px; padding:10px 18px; background:#2e7d32; color:white; border:none; border-radius:8px; cursor:pointer;">
-      Add More Plants 🌱
-    </button>
-  `;
+  addMore.classList.add("add-more-btn");
+
+  const addMoreBtn = document.createElement("button");
+  addMoreBtn.type = "button";
+  addMoreBtn.textContent = "Add More Plants 🌱";
+  addMoreBtn.addEventListener("click", goToHome);
+  addMore.appendChild(addMoreBtn);
 
   mySection.appendChild(gallery);
   mySection.appendChild(addMore);
@@ -968,11 +1213,15 @@ function displayMyPlants() {
 
 // Remove a plant from My Plants
 function removePlant(index) {
+  if (index < 0 || index >= selectedPlants.length) return;
   const confirmDelete = confirm(`Remove ${selectedPlants[index].name} from your collection?`);
   if (confirmDelete) {
     selectedPlants.splice(index, 1);
-    localStorage.setItem("myPlants", JSON.stringify(selectedPlants));
+    saveSelectedPlants();
     displayMyPlants();
+    if (currentModalPlant) {
+      updateModalActionButton();
+    }
   }
 }
 
@@ -982,35 +1231,12 @@ function goToHome() {
   showSection("homeSection", homeLink);
 }
 
-// Global logout function
-function handleLogout() {
-    // Clear stored data
-    localStorage.clear();
-    // Redirect to index page
-    window.location.href = '../index.html';
+// Global logout function (signs out via Supabase Auth and preserves saved My Plants data)
+async function handleLogout() {
+  hideDashboard();
+  const auth = window.NurtureLeafAuth;
+  if (auth && typeof auth.signOutUser === "function") {
+    await auth.signOutUser();
+  }
+  window.location.replace("index.html");
 }
-
-// Attach logout handlers when the document loads
-document.addEventListener('DOMContentLoaded', function() {
-    // Get all logout elements
-    const headerLogout = document.querySelector('.header-actions .logout-btn');
-    const sidebarLogout = document.querySelector('.sidebar-menu a[onclick*="logout"]');
-    
-    if (headerLogout) {
-        headerLogout.onclick = function(e) {
-            e.preventDefault();
-            if (confirm('Are you sure you want to logout?')) {
-                handleLogout();
-            }
-        };
-    }
-    
-    if (sidebarLogout) {
-        sidebarLogout.onclick = function(e) {
-            e.preventDefault();
-            if (confirm('Are you sure you want to logout?')) {
-                handleLogout();
-            }
-        };
-    }
-});
